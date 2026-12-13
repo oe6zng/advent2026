@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project Advent Calendar 2026</title>
+<meta name="claude:search" content="Advent calendar with 24 doors for radio and electronics hobbyists. Behind each door there is a DIY project with a ready-made prompt to copy, so an AI can build it. The projects build on each other, from a Morse tone in the browser through devices with the Raspberry Pi Pico 2 W to a transmitter for the QO-100 satellite. Green and amber grid, doors open by date.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Plan: Skalenlampe im Tannengrün. Drei Etappen untereinander, je ein Türchenraster; darunter ein Lesefeld für das offene Türchen. */
+:root{--bg:#f1f4ef;--panel:#ffffff;--ink:#16231d;--muted:#58675f;--line:#d3dbd4;--fir:#1f4a3a;--fir-ink:#f1f4ef;--lamp:#b96d06;--lamp-soft:#fbeed6;
+--display:"Bricolage Grotesque","Trebuchet MS",sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0e1814;--panel:#16241e;--ink:#e5ece7;--muted:#93a49a;--line:#2a3c33;--fir:#2c6a53;--fir-ink:#f1f6f2;--lamp:#f0a93a;--lamp-soft:#33290f}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0e1814;--panel:#16241e;--ink:#e5ece7;--muted:#93a49a;--line:#2a3c33;--fir:#2c6a53;--fir-ink:#f1f6f2;--lamp:#f0a93a;--lamp-soft:#33290f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--body)}
+main{max-width:920px;margin:0 auto;padding:28px 16px 64px;display:flex;flex-direction:column;gap:28px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.15}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+.kopf{display:flex;flex-direction:column;gap:10px}
+.kopf .ober{font:500 13px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--lamp)}
+.kopf h1{font-size:clamp(30px,7vw,48px);font-weight:700}
+.kopf p{margin:0;max-width:62ch;color:var(--muted)}
+.kopf .ober a{color:inherit}
+.kopf p strong{color:var(--ink);font-weight:600}
+.legende{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:2px;font-size:14px;color:var(--muted)}
+.st{font:500 12px/1 var(--mono);letter-spacing:.15em;color:var(--lamp);margin-right:6px;white-space:nowrap}
+</style>
+<header class="kopf">
+  <div class="ober">Advent Calendar 2026 · <span style="text-transform:none">r³</span> · <a href="index.html" lang="de">Deutsch</a></div>
+  <h1>From the First Beep to the Satellite</h1>
+  <p>24 doors, 24 projects to build yourself. Behind each one there is a <strong>ready-made prompt</strong>: copy it, paste it into the AI of your choice, build. Depending on the AI it works straight away or after a few rounds of follow-up questions.</p>
+  <p>Every day reuses something from the day before. On 1 December a browser beeps; on the 24th your voice travels through a geostationary satellite.</p>
+  <ul class="legende" aria-label="Difficulty">
+    <li><span class="st">●○○</span> works with almost any AI</li>
+    <li><span class="st">●●○</span> needs a good model and a few rounds of rework</li>
+    <li><span class="st">●●●</span> development project: it will not get finished without your own experience and test equipment</li>
+  </ul>
+</header>
+
+<style>
+.etappe{display:flex;flex-direction:column;gap:10px}
+.etappe h2{font-size:20px;font-weight:700;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.etappe h2 span{font:400 13px/1.3 var(--mono);color:var(--muted)}
+.raster{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.tuer{min-height:92px;border-radius:6px;border:1px solid transparent;padding:8px;text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;gap:6px;background:var(--fir);color:var(--fir-ink);transition:transform .15s}
+.tuer .nr{font:700 30px/1 var(--display);font-variant-numeric:tabular-nums}
+.tuer .tx{font:500 12px/1.25 var(--body);overflow-wrap:anywhere;hyphens:auto}
+.tuer .kopfz{display:flex;justify-content:space-between;align-items:flex-start;gap:4px}
+.tuer .st{margin:0;font-size:10px;color:inherit;opacity:.85}
+.tuer.offen .st{color:var(--lamp);opacity:1}
+.tuer:hover{transform:translateY(-2px)}
+.tuer.offen{background:var(--panel);color:var(--ink);border-color:var(--line);border-top:4px solid var(--lamp)}
+.tuer.offen .nr{font-size:20px;color:var(--lamp)}
+.tuer.zu{background:transparent;color:var(--muted);border:1px dashed var(--line);cursor:not-allowed}
+.tuer.zu:hover{transform:none}
+.tuer.zu .tx{font-family:var(--mono);font-weight:400}
+.tuer.gewaehlt{outline:3px solid var(--lamp);outline-offset:2px}
+.schalter{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--muted)}
+.schalter input{width:18px;height:18px;accent-color:var(--lamp)}
+</style>
+<section class="etappe">
+  <h2>Just a browser <span>1–9 December · smartphone or PC, nothing else</span></h2>
+  <div class="raster" id="raster1"></div>
+</section>
+<section class="etappe">
+  <h2>The Pico on Wi-Fi <span>10–19 December · Raspberry Pi Pico 2 W, operated in the browser</span></h2>
+  <div class="raster" id="raster2"></div>
+</section>
+<section class="etappe">
+  <h2>Up into the gigahertz <span>20–24 December · direction finding, tracking, satellite</span></h2>
+  <div class="raster" id="raster3"></div>
+</section>
+<label class="schalter" for="alle"><input type="checkbox" id="alle"> Impatient? Unlock all doors now</label>
+
+<style>
+.blatt{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:14px;scroll-margin-top:12px}
+.blatt .tag{font:500 13px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--lamp)}
+.blatt h3{font-size:clamp(22px,5vw,30px);font-weight:700}
+.blatt p{margin:0;max-width:65ch}
+.fakten{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:0}
+.fakten div{border-left:3px solid var(--fir);padding-left:10px}
+.fakten dt{font:500 12px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.fakten dd{margin:0;font-size:15px}
+.hinweis{background:var(--lamp-soft);border-radius:6px;padding:10px 12px;font-size:15px}
+.hinweis b{font-weight:600}
+.promptkopf{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.promptkopf span{font:500 12px/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.kopieren{background:var(--fir);color:var(--fir-ink);border:0;border-radius:6px;padding:10px 16px;font-weight:600;cursor:pointer}
+pre{margin:0;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:14px;font:400 13.5px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.blatt a{color:var(--lamp)}
+.fuss{font-size:14px;color:var(--muted);max-width:65ch}
+</style>
+<article class="blatt" id="blatt" aria-live="polite">
+  <div class="tag" id="b-tag"></div>
+  <h3 id="b-titel"></h3>
+  <p id="b-text"></p>
+  <dl class="fakten">
+    <div><dt>Builds on</dt><dd id="b-baut"></dd></div>
+    <div><dt>You need</dt><dd id="b-brauchst"></dd></div>
+    <div><dt>Difficulty</dt><dd id="b-schwer"></dd></div>
+  </dl>
+  <div class="hinweis" id="b-hinweis" hidden></div>
+  <div class="promptkopf"><span>Prompt for your AI</span><button class="kopieren" id="kopieren" type="button">Copy prompt</button></div>
+  <pre id="b-prompt"></pre>
+</article>
+<p class="fuss">The prompts describe projects that came out of r³ in 2026. Some of the originals work; others have never left the desk. Expect rework, and check circuits before you apply power.</p>
+
+</main>
+<script>
+const WEB = `Framework: Deliver a single HTML file with embedded CSS and JavaScript, no frameworks, no external files, no server. It must run in Chrome on an Android smartphone and on a PC, with large touch targets and a fullscreen button. Remember settings in the browser. If the page needs the microphone: show a note that this only works via https:// or http://localhost and not from a locally opened file, and switch off echoCancellation, noiseSuppression and autoGainControl.`;
+
+const PERFLEX = `Framework (Perflex style): Raspberry Pi Pico 2 W, Arduino IDE with Earle Philhower's arduino-pico core. The device has neither display nor buttons. It joins a Wi-Fi network (SSID and password as constants at the top of the sketch) and serves a single HTML page embedded in the sketch. It is operated in the browser via WebSocket, and several browsers stay in sync at the same time. Settings are stored in LittleFS. At /api/describe the device returns a JSON self-description (name, revision, functions). Deliver: the complete sketch as Rev A, the pin assignment as a table, a bill of materials, a circuit description and a commissioning procedure in test steps.`;
+
+const T = [
+{t:"CW trainer with touch paddle",
+ x:"A Morse trainer that does everything a Morserino does, as a web page. Two areas on the screen are the paddle.",
+ b:"The start. First building block: a cleanly keyed tone.",
+ n:"Smartphone or PC. If you like: two small copper pads and a real paddle.",
+ p:`Build a Morse trainer as a web app.
+
+Tone generation with Web Audio: sine, adjustable 500–900 Hz, soft edges of 5 ms against key clicks.
+
+Iambic keyer in mode A and B: two large touch areas at the bottom edge of the screen for dit and dah, plus two keys on the PC. The areas are placed so that I can stick two small copper pads onto the display and connect them to a real paddle. Speed 5–40 wpm, adjustable Farnsworth spacing.
+
+Exercise modes like the Morserino: free keyer with transcript, listening to character groups (Koch method with selectable lesson), call signs, plain-text words, echo trainer (the app sends a word, I send it back, the app scores it).
+
+${WEB}`},
+
+{t:"Morse tic-tac-toe",
+ x:"Tic-tac-toe with a CRT television look. You make a move by sending the number of the square in Morse.",
+ b:"Yesterday the page produced tones. Today it learns to listen.",
+ n:"Microphone. As a tone source a radio, or yesterday's trainer on a second device.",
+ p:`Build tic-tac-toe that is played with Morse code.
+
+Looks like an old CRT television: phosphor green, scan lines, curved screen edge, slight flicker. The squares are numbered 1–9, square 1 at the top left.
+
+The page listens through the microphone or audio input, detects a Morse tone (Goertzel filter on an adjustable tone frequency, automatic threshold, automatic adaptation to the sending speed) and decodes the digits 0–9. A digit 1–9 places my mark, 0 starts a new game. The computer is the opponent (minimax, selectable strength).
+
+When I tap a square or hover over it, the page plays the Morse character of that digit. For checking: a level meter and the most recently detected dits and dahs.
+
+${WEB}`},
+
+{t:"Morse modem",
+ x:"CW operated like a teleprinter: type text, read text. Nobody has to listen to the beeps any more.",
+ b:"Sending from day 1 and listening from day 2 together become a modem.",
+ n:"Smartphone or PC; for real on-air use an SSB or CW radio.",
+ p:`Build a Morse modem: Morse telegraphy is operated like a classic modem.
+
+Transmit: a text field like a terminal. Typed text goes out as a cleanly keyed tone (Web Audio). Macro buttons for CQ and station introduction with the placeholder {CALL} for my call sign, which I enter in the settings.
+
+Receive: audio from microphone or line-in. Waterfall spectrum, automatic search for the strongest CW signal between 300 and 1200 Hz, narrow filter, envelope, adaptive threshold, speed estimation, decoding to text. Show uncertain characters in grey.
+
+Show diagnostics: signal-to-noise ratio in dB, detected wpm, tone frequency, dit-to-dah ratio.
+
+Encapsulate the decoder in its own class so that I can replace it with a neural network later. Optional and switchable: keying an Icom radio via Web Serial (CI-V).
+
+${WEB}`},
+
+{t:"RTTY teleprinter",
+ x:"Radioteletype at 45 baud, sending and receiving through the sound card.",
+ b:"One tone becomes two: frequency-shift keying instead of on and off.",
+ n:"Smartphone or PC, SSB radio or a second device as the other station.",
+ p:`Build an RTTY app for sending and receiving through an SSB radio (AFSK).
+
+Parameters: 45.45 baud, Baudot code ITA2 with letters/figures shift, mark 2125 Hz, space 2295 Hz (170 Hz shift), reversible, 1.5 stop bits.
+
+Transmit: phase-continuous frequency-shift keying via Web Audio, terminal field, macro buttons with {CALL}.
+
+Receive: one filter each for mark and space, bit synchronisation on the start bit, tuning indicator with two bars, waterfall, automatic frequency control, unshift on space.
+
+Transmit switching either by VOX or by CI-V via Web Serial on the PC.
+
+${WEB}`},
+
+{t:"Feld Hell",
+ x:"The Hellschreiber of 1929: text is sent as a picture and read by eye.",
+ b:"Yesterday's audio chain stays. What is transmitted now is a picture of the letters.",
+ n:"Smartphone or PC, SSB radio or a second device.",
+ p:`Build a Feld Hell app for sending and decoding through an SSB radio.
+
+Method: each character is a raster of 7 columns with 7 pixels each, sent column by column from bottom to top at 122.5 baud. A pixel is tone on or off, tone frequency adjustable (default 980 Hz), edges softly shaped.
+
+Transmit: own character set as a dot matrix in the code, terminal field, macros with {CALL}, call sign in the settings instead of hard-coded.
+
+Receive: nothing is decoded. The tone amplitude is drawn as brightness into a running band, each column twice one above the other, so that the text stays readable without synchronisation. Contrast and scroll speed adjustable, waterfall for tuning.
+
+Transmit switching either by VOX or by CI-V via Web Serial (IC-7300, IC-705, IC-9700).
+
+${WEB}`},
+
+{t:"5-band equalizer",
+ x:"A parametric equalizer with a response curve that exports its filter coefficients for the microcontroller.",
+ b:"The filters that work hidden in days 2 to 5 get knobs.",
+ n:"Smartphone or PC with headphones.",
+ p:`Build a parametric 5-band equalizer.
+
+Source: microphone, line-in or a loaded audio file. Five bands with Web Audio biquad filters, initial values 100 Hz, 330 Hz, 1 kHz, 3.3 kHz and 10 kHz. Adjustable per band: frequency, gain ±15 dB, Q, filter type (peak, shelf).
+
+Display: calculated frequency response as a curve over the live spectrum, logarithmic frequency axis. Bypass button for comparison. Presets: SSB speech, narrow CW, flat.
+
+Export: biquad coefficients b0, b1, b2, a1, a2 of all bands for 48 kHz and 16 kHz sample rate as a C array to copy, so that the same filters can later run on a Raspberry Pi Pico.
+
+${WEB}`},
+
+{t:"Acoustics lab",
+ x:"Measure distances to the millimetre and make echoes visible with an ordinary headset.",
+ b:"Measuring with sound instead of sending messages. What counts is the time of flight, not the text.",
+ n:"Wired headset with microphone on a notebook or smartphone, a ruler.",
+ p:`Build an acoustics lab for experiments with a wired headset. The tone goes alternately to the left or right earpiece, the headset microphone evaluates it.
+
+Experiment 1, distance: send a chirp from 2 to 18 kHz, cross-correlate transmitted and received signal, calculate the earpiece-to-microphone distance from the time of flight. Speed of sound from an adjustable air temperature. Resolution better than one sample by interpolating the correlation peak. A Set zero button, after which the display shows the displacement in millimetres.
+
+Experiment 2, echo: impulse response of the room as a curve over path length.
+
+Experiment 3, speed of sound: enter the distance and have the speed calculated, for air and for a metal rod.
+
+Important: the latency of the sound card is unknown. Use one earpiece as the reference and the other as the measurement channel, or measure against the zero point that was set. The page finds the best transmit level by itself (no clipping, best signal-to-noise ratio). Level meters separately for left and right. A warning if the built-in microphone is selected as input instead of the headset.
+
+${WEB}`},
+
+{t:"RLC meter on the smartphone",
+ x:"Measure resistors, coils and capacitors with five components on the headphone jack.",
+ b:"Yesterday's measurement chain stays. What is measured now is impedance, magnitude and phase.",
+ n:"4-pole jack plug or USB-C adapter with microphone input, three resistors, one capacitor.",
+ w:"<b>Never measure components that are under voltage.</b> Discharge capacitors first. The original runs at <a href=\"https://oe6zng.github.io/rlc-meter/rlc-meter.html\">oe6zng.github.io/rlc-meter</a>.",
+ p:`Build an RLC meter that measures at the headset connector of a smartphone or notebook (4-pole CTIA jack or USB-C adapter with microphone input).
+
+Measuring bridge: left channel L – reference resistor Rref (100 ohms) – node N – device under test Zx – right channel R. From node N through a coupling capacitor and an attenuator resistor to the microphone input. 5.1 kOhm between MIC and GND so that the device detects a headset.
+
+Measuring principle: a sine tone is applied alternately to L only (R silent) and to R only (L silent). The voltage at node N is measured both times in magnitude and phase (Goertzel or lock-in at the measuring frequency, continuous audio stream so that the phase relation is preserved). The complex ratio gives Zx = Rref · U(L driving) / U(R driving). The transfer function of the microphone path cancels out. Derive the formula in a comment and take the output resistance of the silent channel into account.
+
+Display: magnitude and phase, R + jX, interpretation as resistor, inductor or capacitor with value and Q or ESR. Measuring frequency selectable from 100 Hz to 10 kHz. Calibration with open and shorted terminals. With open or shorted terminals a calm display instead of jumping values. The page sets transmit level and range by itself. The screen stays on (Wake Lock).
+
+At the very top of the page it says: Never measure components that are under voltage, discharge capacitors first.
+
+Also deliver the circuit sketch of the bridge as a drawing in the page.
+
+${WEB}`},
+
+{t:"Live Smith chart",
+ x:"Follow the tuning of an antenna on the big screen: the measurement points of a NanoVNA wander through the Smith chart.",
+ b:"Impedance like yesterday, now at radio frequency. For the first time the browser talks to a device.",
+ n:"PC with Chrome, NanoVNA on USB. Without a device the demo mode runs.",
+ p:`Build a browser app that shows the S11 measurements of a NanoVNA live in a large Smith chart. Purpose: to demonstrate to an audience how an antenna behaves while it is being tuned.
+
+Connection via Web Serial (Chrome on the PC). The NanoVNA understands text commands: sweep <start> <stop> <points>, frequencies, and data 0 returns S11 as real and imaginary part per line. Read in a loop as fast as possible.
+
+Display: Smith chart on canvas, filling the screen, the trace as a line, a marker with frequency, R + jX, standing wave ratio and return loss in large type. Next to it, small, the SWR curve over frequency.
+
+Operation: presets for the amateur radio bands, set the marker by tapping, a Freeze trace button to compare before and after.
+
+Demo mode without a device: simulated antenna as a series resonant circuit with sliders for L, C and R.
+
+${WEB}`},
+
+{t:"Four relays on Wi-Fi",
+ x:"The first hardware of your own: a relay module switched from the phone. At power-on everything is guaranteed to be off.",
+ b:"The browser interface moves into a device of its own. This skeleton carries all further Pico days.",
+ n:"Raspberry Pi Pico 2 W, 4-channel relay module HW-316.",
+ w:"<b>Switch extra-low voltage only</b> unless you are trained to work with mains voltage.",
+ p:`Build a Wi-Fi controller for a 4-channel relay module HW-316 (optocoupler inputs, active-low, JD-VCC jumper).
+
+Connection: IN1–IN4 to GP2–GP5. At power-on and at every reset all relays must stay safely off: set the levels before the pins become outputs, and explain how the module has to be supplied so that nothing twitches during start-up.
+
+Interface: four large switches with editable names, pulse function (a relay for x seconds), an All off button. Option: all relays drop out if no browser has been connected for longer than an adjustable time.
+
+${PERFLEX}`},
+
+{t:"Air-conditioner remote",
+ x:"The Pico replaces the infrared remote control of a Mitsubishi air conditioner.",
+ b:"Yesterday's skeleton. Instead of relays it switches a pulsed infrared carrier.",
+ n:"Pico 2 W, IR LED with transistor, IR receiver TSOP4838.",
+ p:`Build a Wi-Fi replacement for the infrared remote control of a Mitsubishi air conditioner.
+
+Hardware: IR LED via transistor on GP15, carrier 38 kHz. IR receiver TSOP4838 on GP14 for listening to the original remote.
+
+Air conditioners send the complete state (on/off, mode, temperature, fan speed, vane) with every key press in one long frame with a checksum. First ask me whether it is Mitsubishi Electric or Mitsubishi Heavy, and build the frame according to the known protocol (reference: the IRremoteESP8266 library). In addition a learning mode: show the raw timings of a received frame, store them and send them again, in case my model differs.
+
+Interface: on/off, mode, temperature 16–31 °C, fan, vane, last state sent, simple timer.
+
+${PERFLEX}`},
+
+{t:"DCF77 clock with NTP server",
+ x:"The Pico receives the time from Mainflingen and distributes it in the home network.",
+ b:"For the first time the Pico receives a radio signal itself: long wave, 77.5 kHz.",
+ n:"Pico 2 W, DCF77 receiver module. For the extension an Si5351A module with TCXO.",
+ p:`Build a DCF77 decoder with NTP server.
+
+Hardware: DCF77 module with the connections GND, VCC, PON and TCO. PON to ground, TCO to GP2.
+
+Decoding: measure pulse lengths of 100 ms and 200 ms, detect the minute marker by the missing 59th second, evaluate the telegram with parity check, accept the time only when two consecutive minutes agree. Reject interference pulses.
+
+NTP server on UDP port 123 for the local network as long as the clock is in sync.
+
+Interface: second pulses live as bars, the bit row of the current minute with labelled fields, reception quality, time and date, time of the last synchronisation.
+
+Extension as Rev B: an Si5351A (I2C on GP4/GP5) outputs 10 MHz. The Pico counts these cycles over long gate times against the DCF77 seconds and corrects the frequency slowly in ppb steps. The Si5351 needs a TCXO for this.
+
+${PERFLEX}`},
+
+{t:"SID player",
+ x:"The sound chip of the Commodore 64, emulated on the Pico. Music files are uploaded from the browser.",
+ b:"After receiving comes generating: audio by PWM from the Pico.",
+ n:"Pico 2 W, a resistor and a capacitor as filter, amplifier or headphones.",
+ p:`Build a stand-alone C64 SID player.
+
+Emulation: CPU 6510 and SID 6581/8580 with the open-source cRSID by Hermit, included as local C files, emulation on the second processor core. Playback of .sid files in PSID format.
+
+Audio: PWM on GP16 with RC low-pass, give component values.
+
+Files: .sid files are stored in internal flash (LittleFS), upload and delete in the browser.
+
+Interface: playlist, subtune selection, chip model 6581 or 8580, volume, playing time, title and author from the file header.
+
+${PERFLEX}`},
+
+{t:"Medium-wave test transmitter",
+ x:"The Pico plays MP3 and transmits it as an AM signal so that an old valve radio has something to receive again.",
+ b:"Yesterday's PWM audio modulates a carrier. The first radio frequency of your own.",
+ n:"Pico 2 W, a few centimetres of wire, an old medium-wave radio.",
+ w:"<b>Use only as a test transmitter</b> right next to the radio with a few centimetres of wire, never on an antenna.",
+ p:`Build an MP3 player with an AM test transmitter for medium wave, for testing old radios.
+
+Playback: MP3 files from internal flash (LittleFS) in an endless loop, decoded with the ESP8266Audio library. Upload in the browser.
+
+Output 1: I2S on GP18/GP19/GP20 for a DAC module for monitoring.
+Output 2: amplitude-modulated carrier on GP16. The carrier is a PWM signal in the medium-wave range, modulated through the duty cycle. Explain which carrier frequencies between 530 and 1600 kHz can be generated exactly from the system clock, and offer those for selection. Give a simple low-pass filter against harmonics.
+
+Interface: track list, volume, carrier frequency, modulation depth.
+
+Write in the manual: use only as a test transmitter right next to the radio with a few centimetres of wire.
+
+${PERFLEX}`},
+
+{t:"24-bit LCR meter",
+ x:"The RLC meter of 8 December as a measuring instrument of its own, with a proper converter and four-wire connection.",
+ b:"The measuring principle of day 8 and the tone generator of day 13 become a stand-alone device.",
+ n:"Pico 2 W, MCP3910, operational amplifier, R-2R resistor network, analog switch.",
+ w:"<b>Never measure components that are under voltage.</b> Discharge capacitors first.",
+ p:`Build an LCR meter based on the auto-balancing bridge principle (as in the LCR-Reader by Siborg).
+
+Generator: sine from an 8-bit R-2R network on GP6–GP13, generated by DDS, measuring frequencies 100 Hz, 1 kHz and 10 kHz.
+
+Measuring circuit: the device under test sits between the generator and the virtual ground of a current-to-voltage converter. Range switching is done by switching the feedback resistor (100 ohms, 1 kOhm, 10 kOhm, 100 kOhm) with an analog switch. An MCP3910 (two channels, 24 bit, SPI) measures the voltage across the device under test and the converter output simultaneously. Four-wire (Kelvin) connection.
+
+Evaluation: digital lock-in for magnitude and phase of both channels, from which the complex impedance follows. Automatic range selection. Calibration open, shorted and with a known load per range. Self-calibration of the gain stages of the MCP3910.
+
+Interface: magnitude and phase, R + jX, interpretation as R, L or C with Q or ESR, measuring frequency, range, calibration dialog.
+
+${PERFLEX}`},
+
+{t:"Frequency counter to 2.7 GHz",
+ x:"A reciprocal counter with a constant number of valid digits, from 20 MHz to 2.7 GHz.",
+ b:"The 10 MHz from day 12 become the reference of a counter.",
+ n:"Pico 2 W, prescaler module MB506, 10 MHz reference.",
+ p:`Build a frequency counter for 20 MHz to 2.7 GHz.
+
+Input: prescaler module MB506 (division ratio 128), output to a GPIO of the Pico.
+
+Counting principle: a true reciprocal counter with the PIO blocks of the RP2350. The gate is synchronised with the edges of the input signal. The input periods and the cycles of the reference within the gate are counted at the same time. This gives the same number of valid digits regardless of the input frequency.
+
+Reference: 10 MHz from outside on the XIN pin instead of the crystal. Explain what has to be changed in the clock setup of the core for this.
+
+Interface: large display with sensibly rounded digits, gate time 0.1 s, 1 s, 10 s, averaging, correction factor and offset (for measurements with a mixer), stored in LittleFS.
+
+Also deliver the schematic as a description with all connections.
+
+${PERFLEX}`},
+
+{t:"Antenna analyzer",
+ x:"A small vector analyzer up to 200 MHz; the Smith chart comes from the browser.",
+ b:"Si5351 from day 12, Smith chart from day 9, bridge measurement from days 8 and 15.",
+ n:"Pico 2 W, Si5351A module, two mixers, measuring bridge made of resistors.",
+ p:`Build a minimal antenna analyzer up to 200 MHz.
+
+Signal source: Si5351A via I2C. CLK0 supplies the measuring signal, CLK1 the local oscillator signal offset by 12 kHz.
+
+Measurement: resistive measuring bridge at the antenna connector. Two mixers convert reference and reflection signal to 12 kHz, both go into two ADC inputs of the Pico. The SA612A is discontinued: suggest an available replacement (for example a switching mixer with an analog switch) and justify the choice. Magnitude and phase by Goertzel, from which the reflection coefficient S11 follows.
+
+Calibration: open, short, 50 ohms, guided in the browser and stored.
+
+Interface: Smith chart on canvas, SWR curve, marker with R + jX, presets for the amateur radio bands, start and stop the sweep.
+
+State the limits honestly: harmonics of the square-wave signal, dynamic range of the Pico ADC.
+
+${PERFLEX}`},
+
+{t:"CW transceiver for 40 m",
+ x:"A telegraphy radio that writes down what it hears. You transmit with the keyboard.",
+ b:"Si5351 as oscillator, decoder from day 3, macros from day 4. Together a complete transceiver.",
+ n:"Pico 2 W, Si5351A, receive mixer, small power amplifier, low-pass filter, antenna for 7 MHz.",
+ w:"<b>Transmit only with an amateur radio licence.</b> Without a low-pass filter at the output the device does not go on the antenna.",
+ p:`Build a simple CW transceiver for the 40 m band (7.000–7.040 MHz).
+
+Oscillator: Si5351A via I2C. Reception as a direct-conversion receiver, transmission by keying a clock output.
+
+Receiver: mixer, audio amplifier, audio into the ADC of the Pico, from there as a data stream via WebSocket into the browser. In the browser: audio output, waterfall, narrow CW filter and a CW decoder with automatic speed adaptation that writes down the text.
+
+Transmitter: driver and a small power amplifier with 1 to 2 W, low-pass filter for 7 MHz with component values, transmit-receive switching with clean timing, sidetone in the browser.
+
+Operation: tune the frequency, speed, transmit by typing in the text field, special keys with prepared texts (CQ, report, station description) with the placeholder {CALL}.
+
+Write in the manual: transmit only with an amateur radio licence, first tests on a dummy load.
+
+${PERFLEX}`},
+
+{t:"Electric-fence blanker",
+ x:"An electric fence clicks into the receiver every second. The Pico predicts the next pulse and disconnects the antenna for milliseconds.",
+ b:"Yesterday's receiver gets some peace. The timing comes from day 16.",
+ n:"Pico 2 W, PIN diodes (BAP64-02), small field probe with comparator.",
+ w:"<b>Use in the receive path only.</b> Transmit power destroys the switch.",
+ p:`Build a noise blanker against the pulses of an electric livestock fence. The fence produces an interference pulse about once a second. The antenna line of the receiver is to be interrupted for a few milliseconds at exactly that moment.
+
+Switch: PIN diodes BAP64-02 in a series-shunt arrangement in the 50-ohm antenna line, driven via GP16 (pass) and GP17 (block). State the insertion loss and isolation to be expected.
+
+Trigger: a small E-field probe with band-pass and comparator receives the fence pulses, threshold adjustable by PWM, output to GP2.
+
+Sequence: a software PLL locks onto the fence period and predicts the next pulse. The blanking window opens shortly before the expected pulse. Lead time and window width are adjustable. The real-time task runs on core 0, the web interface on core 1.
+
+Interface: period, jitter, lock state, window and lead time, pulse counter, log as a CSV file.
+
+Write in the manual: use in the receive path only.
+
+${PERFLEX}`},
+
+{t:"Signal bar",
+ x:"Eight LEDs show how strongly a Wi-Fi or Bluetooth device is coming in. That is how you find it.",
+ b:"A jump to 2.4 and 5 GHz: see field strength and take bearings.",
+ n:"ESP32-C5 development board, LED strip with 8 WS2812, a push button, power bank.",
+ p:`Build a direction-finding device for Wi-Fi and Bluetooth devices with an ESP32-C5 (Wi-Fi on 2.4 and 5 GHz, Bluetooth LE). Arduino IDE with a current arduino-esp32 core.
+
+Display: 8 WS2812 LEDs on one GPIO as a bar for the received signal strength from −95 to −35 dBm, colour from green to red, one LED briefly holds the peak value.
+
+Sequence: after power-on the device scans for Wi-Fi networks on both bands and for BLE devices. With a push button I step through the results, a long press selects the target. After that the bar shows only this target, as many times per second as possible: for Wi-Fi in promiscuous mode on the target's channel, for BLE with a continuous scan and a filter on the address. Slight smoothing so that the bar stays calm and still reacts quickly.
+
+In addition a small web page via the device's own access point: list of results with name, address, channel and signal strength, select the target by tapping.
+
+Deliver: sketch as Rev A, pin assignment, bill of materials, building instructions and a user manual with tips for direction finding (body shielding, a simple directional antenna).`},
+
+{t:"Antenna tracker",
+ x:"Two model servos point a small antenna at the sun, the moon or a satellite.",
+ b:"If you can take a bearing, you can track. Tomorrow and the day after you need the direction to QO-100.",
+ n:"Raspberry Pi, two servos for azimuth and elevation, some mechanics.",
+ p:`Build an azimuth-elevation tracker with two model servos on a Raspberry Pi.
+
+Software: Python, web interface with Flask, servo control via pigpio for jitter-free pulses.
+
+Targets: sun and moon (calculated with skyfield), satellites via orbital data (TLE) from CelesTrak, stored in SQLite and updated daily. As a fixed target also the geostationary satellite QO-100 at 25.9° East.
+
+Location: latitude, longitude and altitude adjustable.
+
+Mechanics in software: the servos only manage 180°. Cover the full azimuth by tilting the elevation beyond 90°. End positions and north direction can be calibrated.
+
+Interface: select the target, sky map in polar view with target and antenna direction, the next passes as a list, manual control, start and stop tracking, update once per second.
+
+Deliver: the program as Rev A, wiring diagram, installation steps and a test without servos.`},
+
+{t:"GPS frequency standard",
+ x:"40 MHz and 25 MHz, held in place by the atomic clocks of the GPS satellites.",
+ b:"The reference of day 12 done precisely: GPS instead of long wave. Tomorrow it clocks the receiver.",
+ n:"Pico 2 W, GPS module u-blox MAX-8, clock chip Si5328, GPS antenna.",
+ p:`Build a GPS-disciplined frequency standard modelled on the Leo Bodnar GPSDO.
+
+Hardware: GPS module u-blox MAX-8 whose time-pulse output goes into an Si5328 as its reference. From this the Si5328 generates 40 MHz (external reference for an Adalm Pluto) and 25 MHz (reference for a satellite LNB) at the same time. The Pico configures both chips.
+
+GPS: set the time pulse to a suitable frequency by UBX command, evaluate the reception data (satellites, fix, position, locator).
+
+Si5328: calculate the divider values for the desired output frequencies, display them and check them against the limits in the datasheet. Monitor the signals for loss of reference and lock state.
+
+Interface: lock state large and unambiguous, satellites as bars, position and locator, selected output frequencies, time since the last loss of lock.
+
+Mark in the sketch all register values that I should compare with the datasheet before the first power-on.
+
+${PERFLEX}`},
+
+{t:"Pluto transceiver in the browser",
+ x:"An SSB radio made of an Adalm Pluto and a smartphone. First goal: hear QO-100.",
+ b:"Yesterday's reference, the pointing from the day before, SSB in the browser as in the first week.",
+ n:"Adalm Pluto, satellite LNB with dish, the reference from day 22.",
+ p:`Build an SSB transceiver from an Adalm Pluto, operated in the browser of a smartphone, without a Raspberry Pi and without a PC program.
+
+Division of work: the Pluto keeps its standard FPGA image. On its built-in Linux runs a small C program with libiio that tunes the radio chip, decimates the data stream to a narrow channel, forms spectrum data for the waterfall and serves the web page and WebSocket. Everything else runs in the browser: SSB demodulation, filter, gain control, waterfall, audio output.
+
+Transmit: microphone in the browser, SSB processing, I/Q data back to the Pluto. Plan for full duplex so that I can hear my own signal via the satellite.
+
+The first goal is reception of the narrowband transponder of QO-100: downlink 10489.500–10490.000 MHz, which through an LNB with a 9750 MHz oscillator gives 739.5–740.0 MHz at the Pluto. The uplink is at 2400.000–2400.500 MHz. The Pluto runs on a 40 MHz external reference, the LNB on 25 MHz.
+
+Interface: waterfall across the whole transponder with the beacons marked, tune by tapping, display of downlink and the corresponding uplink frequency, sideband, filter width, volume.
+
+Deliver: C source code with instructions for compiling and for automatic start on the Pluto, the web page, and a staged plan: receive only first, then transmit.`},
+
+{t:"Satellite phone for QO-100",
+ x:"A LoRa radio module becomes an SSB transmitter. You speak into the smartphone and listen through yesterday's receiver.",
+ b:"Everything together: microphone in the browser, Pico on Wi-Fi, 2.4 GHz up to the satellite.",
+ n:"Pico 2 W, LoRa module with SX1280 and TCXO, antenna for 2.4 GHz towards 25.9° East.",
+ w:"<b>Transmit only with an amateur radio licence.</b> Test on a dummy load first; via the satellite never be stronger than the beacon.",
+ p:`Build an SSB and CW transmitter for the narrowband transponder of the satellite QO-100, following the idea of SP8ESA (project SX1280_QO100_SSB_TX).
+
+Hardware: LoRa module with SX1280 and TCXO (for example LoRa1280F27-TCXO) via SPI on the Pico.
+
+Principle, polar modulation: the SX1280 transmits a continuous carrier. The analytic signal is formed from the speech signal (Hilbert transform). The magnitude controls the output power in fast steps, the phase change controls the frequency in small steps (step size about 198 Hz). Both are updated several thousand times per second on the second processor core. Explain the achievable signal quality and its limits.
+
+Audio: the microphone of the smartphone supplies speech in the browser; it reaches the Pico as a data stream via WebSocket. In addition CW with keyboard input and macros with {CALL}.
+
+Interface: transmit frequency in the uplink 2400.000–2400.500 MHz with display of the corresponding downlink (plus 8089.5 MHz), large transmit button, level meter, microphone gain, transmit time limit.
+
+Write in the manual: transmit only with an amateur radio licence, first tests on a dummy load, via the satellite never stronger than the beacon.
+
+${PERFLEX}`}
+];
+
+const F = [
+["When I hold both areas, dits and dahs alternate evenly.", "The tone does not click audibly when keying.", "The echo trainer recognises a correctly returned word as correct and a wrong one as wrong."],
+["Morse digits at 15 wpm from 30 cm away from the loudspeaker are recognised correctly in at least 9 out of 10 cases.", "A 5 sent in Morse places my mark in the centre square.", "Speaking next to the microphone does not trigger a move."],
+["Two devices side by side: what one sends at 20 wpm, the other reads without errors.", "When I add noise, the SNR reading drops visibly.", "{CALL} in the macros is replaced by the call sign I set."],
+["Two devices side by side: RYRYRY and THE QUICK BROWN FOX 1234567890 arrive without errors.", "Figures after letters and letters after figures are correct (shift).", "With mark and space swapped, garbage arrives; the reverse button fixes it."],
+["The text is readable on the second device and appears twice, one above the other.", "One character takes 400 ms.", "The call sign from the settings appears in the transmitted macro."],
+["When I boost a band by 12 dB, this is audible and the curve shows the boost at the right frequency.", "With bypass the curve is flat and the sound unchanged.", "The exported coefficients come with a check value (gain at the centre frequency) that I can recalculate."],
+["When I move the microphone by 50 mm along the ruler, the display shows 50 mm with at most 3 mm deviation.", "Without movement, repeated measurements vary by less than 1 mm.", "If the built-in microphone is selected, the warning appears."],
+["A 1 kOhm resistor (1 %) is displayed with less than 2 % deviation and a phase near 0°.", "100 nF at 1 kHz appear as a capacitor with a phase near −90°.", "Open and shorted terminals give a calm plain-text display."],
+["With a 50-ohm termination the measurement point sits in the centre of the chart, open at the right edge and shorted at the left edge.", "The demo mode runs without a device connected.", "With 101 measurement points the picture refreshes at least twice per second."],
+["At power-on and when the reset button is pressed, no relay clicks.", "When I switch in one browser, a second one shows the new state within one second.", "/api/describe returns valid JSON."],
+["The air conditioner acknowledges on/off and a temperature change.", "A captured original frame and the self-generated one for the same state match bit for bit.", "A frame recorded in learning mode can be sent again."],
+["After at most three minutes of good reception the time is correct to the second.", "A disturbed minute is rejected and never leads to a wrong time.", "A PC in the same network can synchronise by NTP (name the test command)."],
+["A known .sid file sounds in pitch and tempo like in a player on the PC.", "Playback continues without dropouts while I operate the browser.", "An uploaded file appears in the list immediately."],
+["A medium-wave radio at 20 cm distance reproduces the track intelligibly on the selected frequency.", "At 5 m distance nothing of it can be heard any more.", "The loop runs for one hour without crashing."],
+["Known components (1 kOhm, 100 nF, 100 µH) are displayed with less than 2 % deviation.", "The range change happens automatically and without a jump in the display.", "Open terminals give a plain-text display."],
+["A signal of known frequency is displayed within the accuracy of the reference.", "At 1 s gate time the display has the same number of valid digits at 50 MHz and at 2 GHz.", "Without an input signal it says no signal instead of a random number."],
+["After calibration a 50-ohm termination shows an SWR below 1.05.", "A 100-ohm resistor gives SWR 2.0 with at most 0.1 deviation.", "A known antenna shows its resonance at the same place as a comparison instrument."],
+["A CW signal from a test transmitter or a second radio is audible and written down correctly.", "On the dummy load there are 1 to 2 W, and the harmonics are below the applicable limit (name it).", "The keying sounds click-free in the monitor receiver."],
+["With a pulse generator (period 1.2 s) the PLL locks within ten pulses.", "On the oscilloscope the window opens before the pulse and closes after it.", "The insertion loss of the switch at 7 MHz is below 1 dB, and the isolation has been measured and noted."],
+["With my own Wi-Fi router as the target, the bar rises when I approach and falls when I move away.", "The bar refreshes at least five times per second.", "The same works with a Bluetooth device."],
+["In sunshine the antenna points at the sun: the shadow of a rod along the axis almost disappears.", "Azimuth and elevation for QO-100 agree for my location to within 1° with an online calculator.", "The test without servos prints the calculated angles."],
+["A few minutes after the GPS fix the interface reports locked.", "A frequency counter shows 40.000000 MHz and 25.000000 MHz.", "When I pull off the GPS antenna, the interface reports the loss."],
+["The waterfall shows the beacons of QO-100 at the lower edge, in the middle and at the upper edge of the transponder.", "An SSB station can be heard intelligibly.", "Reception runs for one hour without dropouts."],
+["On the dummy load the speech is intelligible in the monitor receiver and is in the correct sideband.", "The transmit time limit switches the transmitter off.", "Via the satellite I hear my own signal in the downlink, and it is not stronger than the beacon."]
+];
+const S = [1,1,2,1,1,1,2,2,2, 1,2,2,2,2,3,2,3,3,2, 2,2,3,3,3];
+const PUNKTE = ["", "●○○", "●●○", "●●●"];
+const STUFE = ["", "Works with almost any AI.", "Needs a good model and a few rounds of rework.", "Development project: the AI delivers a concept. Finishing it takes your own experience and test equipment."];
+const JAHR = 2026;
+const $ = id => document.getElementById(id);
+let offen = [], alle = false, gewaehlt = 0;
+try { offen = JSON.parse(localStorage.getItem("advent26-offen") || "[]"); alle = localStorage.getItem("advent26-alle") === "1"; } catch (e) {}
+const merke = () => { try { localStorage.setItem("advent26-offen", JSON.stringify(offen)); localStorage.setItem("advent26-alle", alle ? "1" : "0"); } catch (e) {} };
+const frei = n => alle || new Date() >= new Date(JAHR, 11, n);
+
+function raster() {
+  ["raster1", "raster2", "raster3"].forEach(id => $(id).textContent = "");
+  T.forEach((d, i) => {
+    const n = i + 1, b = document.createElement("button");
+    b.type = "button";
+    const ist = frei(n), auf = ist && offen.includes(n);
+    b.className = "tuer" + (ist ? (auf ? " offen" : "") : " zu") + (n === gewaehlt ? " gewaehlt" : "");
+    const nr = document.createElement("span"); nr.className = "nr"; nr.textContent = n;
+    const tx = document.createElement("span"); tx.className = "tx";
+    tx.textContent = auf ? d.t : (ist ? "open" : "from Dec " + n);
+    const st = document.createElement("span"); st.className = "st"; st.textContent = PUNKTE[S[i]];
+    const kz = document.createElement("span"); kz.className = "kopfz"; kz.append(nr, st);
+    b.append(kz, tx);
+    b.setAttribute("aria-label", "Door " + n + (auf ? ": " + d.t : ist ? ", open" : ", still locked") + ", difficulty " + S[i] + " of 3");
+    if (ist) b.addEventListener("click", () => zeige(n, true)); else b.disabled = true;
+    $(n <= 9 ? "raster1" : n <= 19 ? "raster2" : "raster3").append(b);
+  });
+}
+
+function zeige(n, rollen) {
+  const d = T[n - 1];
+  gewaehlt = n;
+  if (!offen.includes(n)) { offen.push(n); merke(); }
+  $("b-tag").textContent = "December " + n;
+  $("b-titel").textContent = d.t;
+  $("b-text").textContent = d.x;
+  $("b-baut").textContent = d.b;
+  $("b-brauchst").textContent = d.n;
+  $("b-schwer").textContent = PUNKTE[S[n - 1]] + " " + STUFE[S[n - 1]];
+  $("b-hinweis").hidden = !d.w;
+  $("b-hinweis").innerHTML = d.w || "";
+  $("b-prompt").textContent = d.p + "\n\nIt is done when:\n" + F[n - 1].map(x => "- " + x).join("\n") + "\n\nAt the end, tell me how to check each of these points.";
+  $("kopieren").textContent = "Copy prompt";
+  raster();
+  if (rollen) $("blatt").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+$("kopieren").addEventListener("click", () => {
+  const knopf = $("kopieren"), text = $("b-prompt").textContent;
+  const markiere = () => { const r = document.createRange(); r.selectNodeContents($("b-prompt")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); knopf.textContent = "Selected – copy now"; };
+  try { navigator.clipboard.writeText(text).then(() => { knopf.textContent = "Copied"; }, markiere); } catch (e) { markiere(); }
+});
+
+$("alle").checked = alle;
+$("alle").addEventListener("change", e => { alle = e.target.checked; merke(); raster(); });
+
+let start = 1;
+for (let n = 1; n <= 24; n++) if (frei(n)) start = n;
+zeige(start, false);
+</script>
+</body>
+</html>
